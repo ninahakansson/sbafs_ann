@@ -51,6 +51,50 @@ DECAY = 1e-6
 MOMENTUM = 0.9
 INIT_DIST = 'glorot_uniform'
 
+import tensorflow as tf
+
+@keras.saving.register_keras_serializable()
+def get_tilted_loss(n_params, quantiles):
+    s = len(quantiles)
+    q = tf.constant(np.tile(quantiles, n_params), dtype=tf.float32)
+
+    @keras.saving.register_keras_serializable()
+    def tilted_loss_fn(y_true, y_pred):
+        y_true_rep = tf.repeat(y_true[:, :n_params], repeats=s, axis=1)
+        e = y_true_rep - y_pred
+        v = tf.maximum(q * e, (q - 1.0) * e)
+        return tf.reduce_mean(v)
+
+    return tilted_loss_fn
+
+"""
+@keras.saving.register_keras_serializable()
+class TiltedLoss(keras.losses.Loss):
+    def __init__(self, n_params, quantiles, name="tilted_loss", **kwargs):
+        super().__init__(name=name, **kwargs)
+        self.n_params = int(n_params)
+        self.quantiles = list(np.asarray(quantiles, dtype=float))
+        self.s = len(self.quantiles)
+        # Pre-build the constant tensor once instead of every training step
+        self.q = tf.constant(np.tile(self.quantiles, self.n_params), dtype=tf.float32)
+
+    def call(self, y_true, y_pred):
+        # Vectorized equivalent of your concat/expand_dims loop:
+        # Repeats each column of y_true `s` times along axis 1
+        y_true_rep = tf.repeat(y_true[:, :self.n_params], repeats=self.s, axis=1)
+        e = y_true_rep - y_pred
+        v = tf.maximum(self.q * e, (self.q - 1.0) * e)
+        return tf.reduce_mean(v)
+
+    def get_config(self):
+        config = super().get_config()
+        config.update({
+            "n_params": self.n_params,
+            "quantiles": self.quantiles,
+        })
+        return config
+"""
+    
 
 def tilted_loss(n_params, quantiles, y_true, y_pred):
     import tensorflow as tf
@@ -68,28 +112,37 @@ def tilted_loss(n_params, quantiles, y_true, y_pred):
 
 
 def apply_network(nn_cfg, Xdata):
-
+    n_perc = len(PERCENTILE)
     n_truths = nn_cfg["n_truths"]
     Xtrain_mean = np.asarray([np.loadtxt(nn_cfg["xmean"])]).astype(np.float32)
     Xtrain_scale = np.asarray([np.loadtxt(nn_cfg["xscale"])]).astype(np.float32)
     ytrain_mean = np.asarray([np.loadtxt(nn_cfg["ymean"])]).astype(np.float32)
     ytrain_scale = np.asarray([np.loadtxt(nn_cfg["yscale"])]).astype(np.float32)
     Xtrain_scale_inv = (1.0 / Xtrain_scale).astype(np.float32)
-    Ok_rows = [~np.isnan(Xdata[ind, :]).any() for ind in range(Xdata.shape[0])]
+    #Ok_rows = [~np.isnan(Xdata[ind, :]).any() for ind in range(Xdata.shape[0])]
+    Ok_rows = ~np.isnan(Xdata).any(axis=1)
+    X_valid = np.asarray(Xdata[Ok_rows], dtype=np.float32)
+    X_valid -= Xtrain_mean
+    X_valid *= Xtrain_scale_inv
     model = Sequential()
     model.add(keras.Input(shape=(Xdata.shape[1],)))
     model.add(Dense(nn_cfg["n_hidden_layer_1"], activation=ACTIVATION))
     model.add(Dense(nn_cfg["n_hidden_layer_2"], activation=ACTIVATION))
     if nn_cfg["n_hidden_layer_3"] > 0:
         model.add(Dense(nn_cfg["n_hidden_layer_3"], activation=ACTIVATION))
-    model.add(Dense(n_truths * len(PERCENTILE), activation='linear'))
+    model.add(Dense(n_truths * n_perc, activation='linear'))
     model.load_weights(filepath=nn_cfg["coeff_file"])
-    X_in = (Xdata - Xtrain_mean) * Xtrain_scale_inv
-    out = model.predict(X_in[Ok_rows, :], batch_size=int(0.2 * Xdata.shape[0]))
-    out = out.reshape(-1, n_truths, len(PERCENTILE))
+    # out = model.predict(X_in[Ok_rows, :], batch_size=int(0.2 * Xdata.shape[0]))
+    CHUNK = 65536
+    n_valid = X_valid.shape[0]
+    out = np.empty((n_valid, n_truths * n_perc), dtype=np.float32)
+    for start in range(0, n_valid, CHUNK):
+        end = min(start + CHUNK, n_valid)
+        out[start:end] = model(X_valid[start:end], training=False).numpy()
+    
+    out = out.reshape(-1, n_truths, n_perc)
     out = out * ytrain_scale[:, :, np.newaxis] + ytrain_mean[:, :, np.newaxis]
-    out_full = np.nan + \
-        np.empty((Xdata.shape[0], n_truths, len(PERCENTILE)))
+    out_full = np.full((Xdata.shape[0], n_truths, n_perc), np.nan, dtype=np.float32)
     out_full[Ok_rows, :, :] = out
     return out_full
 
@@ -132,10 +185,18 @@ def train_network(nn_cfg, Xtrain, ytrain, Xvalid, yvalid):
                   kernel_initializer=INIT_DIST, activation=ACTIVATION))
     model.add(Dense(n_truths * len(PERCENTILE),
                     kernel_initializer=INIT_DIST, activation='linear'))
-    model.compile(loss=lambda y, f: tilted_loss(n_truths,
-                                                0.01 * np.array(PERCENTILE),
-                                                # , optimizer='adagrad')
-                                                y, f), optimizer=sgd)
+    #model.compile(loss=lambda y, f: tilted_loss(n_truths,
+    #                                            0.01 * np.array(PERCENTILE),
+    #                                            # , optimizer='adagrad')
+    #                                            y, f), optimizer=sgd)
+    #model.compile(
+    #loss=TiltedLoss(n_params=n_truths, quantiles=0.01 * np.array(PERCENTILE)),
+    #optimizer=sgd,
+    #)
+    model.compile(
+    loss=get_tilted_loss(n_truths, 0.01 * np.array(PERCENTILE)),
+    optimizer=sgd,
+    )
     checkpointer = keras.callbacks.EarlyStopping(
         monitor='val_loss', patience=PATIENCE, verbose=1, mode='auto')
     checkpointer2 = keras.callbacks.ModelCheckpoint(
