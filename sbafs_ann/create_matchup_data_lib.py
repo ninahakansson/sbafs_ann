@@ -48,7 +48,7 @@ FCI_DICT = {
     "ch_tb37": "fci_ir_38",
     "ch_tb85": "fci_ir_87",
     "ch_tb97": "fci_ir_97",
-    "sunzenith": "seviri_satellite_azimuth_angle",
+    "sunzenith": "seviri_solar_zenith_angle",
     "satzenith": "fci_satellite_zenith_angle",
     }
 SEVIRI_DICT = {
@@ -63,10 +63,8 @@ SEVIRI_DICT = {
     "ch_tb11": "seviri_IR_108",
     "ch_tb12": "seviri_IR_120",
     "ch_tb133": "seviri_IR_134",
-    "sunzenith": "seviri_satellite_azimuth_angle",
+    "sunzenith": "seviri_solar_zenith_angle",
     "satzenith": "seviri_satellite_zenith_angle",
-    #"sun": "seviri_solar_azimuth_angle",
-    #"satzenith": "seviri_solar_zenith_angle",
 }
 
 
