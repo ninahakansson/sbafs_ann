@@ -59,7 +59,7 @@ def reorganize_data(cfg, scene, mask):
         Xdata[:, ind] = scene[channel].values[mask].ravel()
         if channel in ["ir_38", "ir_123"]:
             Xdata[:, ind] -= ir_105
-        if channel in ["vis_08", "vis_16"]:
+        if channel in ["vis_08", "nir_16"]:
             Xdata[:, ind] = Xdata[:, ind]/vis_06
     return Xdata
 
@@ -168,7 +168,7 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
 
 
 if __name__ == '__main__':
-    filename = "/home/a001865/temp/S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
+    filename = "/home/a001865/DATA_MISC/FCI/S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
     day_cfg_file= "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261130.yaml"
     night_cfg_file= "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261130.yaml"
     twilight_cfg_file= "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261130.yaml"
