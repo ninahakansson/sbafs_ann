@@ -38,6 +38,7 @@ if __name__ == "__main__":
     files = glob.glob(f"{options.match_dir}/*.nc")
     
     if options.daytime=="day":
+        cfg.accept_sunz_max = 90
         convert_and_save_matchupdata_seviri(cfg, files, daytime="day")
     else:    
         cfg.channel_list = cfg.channel_list_night

@@ -80,7 +80,7 @@ def read_matchupdata(cfg, filename):
             var_name = f"{input_instrument}_{channel}"
             viirs_obj.channels[channel] = match_fh[var_name][...]
             viirs_obj.channels[channel] = np.ma.masked_array(viirs_obj.channels[channel],
-                                                             mask=viirs_obj.channels[channel] < 0)
+                                                             mask=viirs_obj.channels[channel] < 0, dtype=np.float32)
             if channel in n19_var_list:
                 var_name = f"{target_instrument}_{channel}"                                
                 n19_obj.channels[channel] = match_fh[var_name][...]

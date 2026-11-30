@@ -142,7 +142,7 @@ def select_training_data(cfg, viirs, n19, update_37=False):
     remove_matched_nodata(cfg, n19, viirs)
 
     
-def create_training_data(cfg, viirs, n19, n_obs_to_use_per_var=100000):
+def create_training_data(cfg, viirs, n19, n_obs_to_use_per_var=50000):
     n_obs = len(n19.channels["ch_tb11"])
     Xdata = np.empty((n_obs, len(cfg.channel_list)))
     n19_channels = [ch for ch in n19.channels if ch in cfg.channel_list]
@@ -249,16 +249,16 @@ def get_data(cfg, file_train, file_valid):
     if n19_obj_all.target_instrument =="avhrr":
         update_37=True
     select_training_data(cfg, viirs_obj_all, n19_obj_all, update_37=update_37)
-    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
-    n19_obj_all2, viirs_obj_all2 = read_and_cut_matchupdata(cfg, file_valid)
-    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
-    select_training_data(cfg, viirs_obj_all2, n19_obj_all2, update_37=update_37)
-    calculate_best_linear_fit(cfg, n19_obj_all + n19_obj_all2, viirs_obj_all + viirs_obj_all2)
-    Xtrain, ytrain = create_training_data(cfg, viirs_obj_all, n19_obj_all)  
-    Xvalid, yvalid = create_training_data(cfg, viirs_obj_all2, n19_obj_all2)#, 10000)
-    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
+    calculate_best_linear_fit(cfg, n19_obj_all, viirs_obj_all)
+    Xtrain, ytrain = create_training_data(cfg, viirs_obj_all, n19_obj_all)
     n19_obj_all = None
     viirs_obj_all = None
+    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
+    n19_obj_all2, viirs_obj_all2 = read_and_cut_matchupdata(cfg, file_valid)    
+    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
+    select_training_data(cfg, viirs_obj_all2, n19_obj_all2, update_37=update_37)
+    Xvalid, yvalid = create_training_data(cfg, viirs_obj_all2, n19_obj_all2)#, 10000)
+    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
     n19_obj_all2 = None
     viirs_obj_all2 = None
     return nn_cfg, Xtrain, ytrain, Xvalid, yvalid

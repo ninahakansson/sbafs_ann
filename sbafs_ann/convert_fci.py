@@ -46,15 +46,21 @@ PPS_TAGS_TO_FCI_NAME = {
 }
 
 
-def reorganize_data(cfg, scene):
+def reorganize_data(cfg, scene, mask):
     """Reorganize data to apply network."""
-    Xdata = np.empty((np.size(scene["ir_105"]), len(cfg["channel_list_mband"])))
+    n_pixels = np.count_nonzero(mask)
+    # Use float32 instead of float64 (cuts RAM in half immediately)
+    Xdata = np.empty((n_pixels, len(cfg["channel_list_mband"])), dtype=np.float32)
+    # Pre-fetch reference channels once if needed
+    ir_105 = scene["ir_105"].values[mask]
+    vis_06 = scene["vis_06"].values[mask] 
+
     for ind, channel in enumerate(cfg["channel_list_mband"]):
-        Xdata[:, ind] = np.copy(scene[channel].values.ravel())
+        Xdata[:, ind] = scene[channel].values[mask].ravel()
         if channel in ["ir_38", "ir_123"]:
-            Xdata[:, ind] -= np.copy(scene["ir_105"].values.ravel())
-        if channel in ["vis_08", "vis_16"] and cfg["use_channel_quotas"]:
-            Xdata[:, ind] = Xdata[:, ind]/np.copy(scene["vis_06"].values.ravel())
+            Xdata[:, ind] -= ir_105
+        if channel in ["vis_08", "vis_16"]:
+            Xdata[:, ind] = Xdata[:, ind]/vis_06
     return Xdata
 
 
@@ -105,7 +111,11 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
 
     # 3. Write everything (modified data + all preserved attributes) to a new file
     ds.attrs["history"] += "Converted by sbafs_ann convert_fci.\n"
-    outfile = os.path.basename(filename).replace("fci","seviri")
+    ds.attrs["platform_name"] = "Meteosat-11"
+    ds.attrs["platform"] = "meteosat11"
+    ds.attrs["sensor"] = "fci"
+    
+    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat11")
     out_path = os.path.dirname(filename) 
     ds.to_netcdf(os.path.join(out_path, outfile))
     ds.close()
@@ -122,49 +132,44 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
     night = scene["sunzenith"].values >= 88
     twilight = np.logical_and(scene["sunzenith"].values < 95, scene["sunzenith"].values > 80)
 
+    ch_size = scene["ir_105"].values.shape
 
     day_cfg = read_nn_config(day_cfg_file)
-    Xdata = reorganize_data(day_cfg, scene)
+    Xdata = reorganize_data(day_cfg, scene, day)
     day_val = apply_network(day_cfg, Xdata)
+    del Xdata
     rearrange_ydata(day_cfg, day_val)
+    for ind, channel in enumerate(day_cfg["channel_list_mband_out"]):
+        scene[channel].values[day] = day_val[:, ind, 1]
+        scene[channel + "_err"] = scene[channel].copy()
+        scene[channel + "_err"].attrs.pop("id_tag")
+        scene[channel + "_err"].attrs["add_offset"] = 0
+        scene[channel + "_err"].values[day] = get_error_estimate(day_val, ind)
 
-    night_cfg = read_nn_config(night_cfg_file)
-    Xdata = reorganize_data(night_cfg, scene)
-    night_val = apply_network(night_cfg, Xdata)
-    rearrange_ydata(night_cfg, night_val)
-       
     twilight_cfg = read_nn_config(twilight_cfg_file)
-    Xdata = reorganize_data(twilight_cfg, scene)
+    Xdata = reorganize_data(twilight_cfg, scene, twilight)
     twilight_val = apply_network(twilight_cfg, Xdata)
     rearrange_ydata(twilight_cfg, twilight_val)
-
-
-    ch_size = scene["ir_105"].values.shape
-    for ind, channel in enumerate(day_cfg["channel_list_mband_out"]):
-        scene[channel].values = day_val[:, ind, 1].reshape(ch_size)
-        #scene[channel + "_err"] = scene[channel].copy()
-        #scene[channel + "_err"].attrs.pop("id_tag")
-        #scene[channel + "_err"].attrs["add_offset"] = 0
-        #scene[channel + "_err"].values = get_error_estimate(day_val, ind).reshape(ch_size)
-
-    if twilight_cfg_file is not None:
-
-        # Do twilight before night and so that twilight overlap with night
-        # To avoid any r06, r09 between 95 and 88 using the day scheme
-        for ind, channel in enumerate(twilight_cfg["channel_list_mband_out"]):
-            scene[channel].values[twilight] = twilight_val[:, ind, 1].reshape(ch_size)[twilight]
-            #scene[channel + "_err"].values[twilight] = get_error_estimate(twilight_val, ind).reshape(ch_size)[twilight]
-
+    # Do twilight before night and so that twilight overlap with night
+    for ind, channel in enumerate(twilight_cfg["channel_list_mband_out"]):
+        scene[channel].values[twilight] = twilight_val[:, ind, 1]
+        scene[channel + "_err"].values[twilight] = get_error_estimate(twilight_val, ind)
+            
+    night_cfg = read_nn_config(night_cfg_file)
+    Xdata = reorganize_data(night_cfg, scene, night)
+    night_val = apply_network(night_cfg, Xdata)
+    rearrange_ydata(night_cfg, night_val)
+    del Xdata
     for ind, channel in enumerate(night_cfg["channel_list_mband_out"]):
-        scene[channel].values[night] = night_val[:, ind, 1].reshape(ch_size)[night]
-        #scene[channel + "_err"].values[night] = get_error_estimate(night_val, ind).reshape(ch_size)[night]
+        scene[channel].values[night] = night_val[:, ind, 1]
+        scene[channel + "_err"].values[night] = get_error_estimate(night_val, ind)  
 
     return scene
 
 
 if __name__ == '__main__':
     filename = "/home/a001865/temp/S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
-    day_cfg_file= "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261127.yaml"
-    night_cfg_file= "ch8_satz_max_95_SUNZ_90_189_tdiff_120_sec_20261127.yaml"
-    twilight_cfg_file= "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261127.yaml"
+    day_cfg_file= "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261130.yaml"
+    night_cfg_file= "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261130.yaml"
+    twilight_cfg_file= "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261130.yaml"
     convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file)

@@ -39,7 +39,7 @@ if __name__ == "__main__":
                         required=False, default="avhrr",
                         help="Target instrument")
     parser.add_argument('--daytime', type=str, nargs='?',
-                        required=False, default="daytime",
+                        required=False, default="day",
                         help="Target instrument")  
     options = parser.parse_args()
     if options.target_instrument == "avhrr":
