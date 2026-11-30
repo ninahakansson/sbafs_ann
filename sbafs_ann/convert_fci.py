@@ -23,6 +23,7 @@ from sbafs_ann.train_sbaf_nn_lib import apply_network
 from sbafs_ann.sbaf_ann_lib import read_nn_config
 from sbafs_ann.convert_vgac import get_error_estimate
 import xarray as xr
+import netCDF4
 
 PPS_TAGS_TO_FCI_NAME = {
     "ch_r06": "vis_06",
@@ -45,6 +46,15 @@ PPS_TAGS_TO_FCI_NAME = {
     "sunzenith": "sunzenith",
 }
 
+NN_SBAF_FCI_TO_METEOSAT12 = {
+    
+    "NN_v1": {
+        "cfg_file_day": "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261130.yaml",
+        "cfg_file_night": "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261130.yaml",
+        "cfg_file_twilight": "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261130.yaml",
+        "comment": "NN based on SEVIRI FACI matchups"
+    }
+}
 
 def reorganize_data(cfg, scene, mask):
     """Reorganize data to apply network."""
@@ -78,6 +88,7 @@ def rearrange_ydata(cfg, val):
 def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file):
     
     # 1. Read the NetCDF file (loads data, coordinates, and all attributes)
+    print(filename)
     ds = xr.open_dataset(filename)
 
     scene = {}
@@ -167,8 +178,14 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
     return scene
 
 
+def process_one_scene(filename, sbaf_version):
+    day_cfg_file = NN_SBAF_FCI_TO_METEOSAT12[sbaf_version]["cfg_file_day"]
+    night_cfg_file = NN_SBAF_FCI_TO_METEOSAT12[sbaf_version]["cfg_file_night"]
+    twilight_cfg_file = NN_SBAF_FCI_TO_METEOSAT12[sbaf_version]["cfg_file_twilight"]
+    convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file)
+    
 if __name__ == '__main__':
-    filename = "/home/a001865/DATA_MISC/FCI/S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
+    filename = "S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
     day_cfg_file= "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261130.yaml"
     night_cfg_file= "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261130.yaml"
     twilight_cfg_file= "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261130.yaml"
