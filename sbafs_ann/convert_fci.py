@@ -46,7 +46,7 @@ PPS_TAGS_TO_FCI_NAME = {
     "sunzenith": "sunzenith",
 }
 
-NN_SBAF_FCI_TO_METEOSAT12 = {
+NN_SBAF_FCI_TO_METEOSAT10 = {
     
     "NN_v1": {
         "cfg_file_day": "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261130.yaml",
@@ -122,11 +122,11 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
 
     # 3. Write everything (modified data + all preserved attributes) to a new file
     ds.attrs["history"] += "Converted by sbafs_ann convert_fci.\n"
-    ds.attrs["platform_name"] = "Meteosat-10"
-    ds.attrs["platform"] = "meteosat10"
-    ds.attrs["sensor"] = "fci"
+    ds.attrs["platform_name"] = "Meteosat-12to10"
+    ds.attrs["platform"] = "meteosat12to10"
+    ds.attrs["sensor"] = "seviri"
     
-    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat10")
+    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat12to10")
     out_path = os.path.dirname(filename) 
     ds.to_netcdf(os.path.join(out_path, outfile))
     ds.close()
@@ -179,9 +179,9 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
 
 
 def process_one_scene(filename, sbaf_version):
-    day_cfg_file = NN_SBAF_FCI_TO_METEOSAT12[sbaf_version]["cfg_file_day"]
-    night_cfg_file = NN_SBAF_FCI_TO_METEOSAT12[sbaf_version]["cfg_file_night"]
-    twilight_cfg_file = NN_SBAF_FCI_TO_METEOSAT12[sbaf_version]["cfg_file_twilight"]
+    day_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_day"]
+    night_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_night"]
+    twilight_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_twilight"]
     convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file)
     
 if __name__ == '__main__':
