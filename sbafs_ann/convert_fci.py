@@ -122,11 +122,11 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
 
     # 3. Write everything (modified data + all preserved attributes) to a new file
     ds.attrs["history"] += "Converted by sbafs_ann convert_fci.\n"
-    ds.attrs["platform_name"] = "Meteosat-11"
-    ds.attrs["platform"] = "meteosat11"
+    ds.attrs["platform_name"] = "Meteosat-10"
+    ds.attrs["platform"] = "meteosat10"
     ds.attrs["sensor"] = "fci"
     
-    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat11")
+    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat10")
     out_path = os.path.dirname(filename) 
     ds.to_netcdf(os.path.join(out_path, outfile))
     ds.close()
