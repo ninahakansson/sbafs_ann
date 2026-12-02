@@ -122,11 +122,11 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
 
     # 3. Write everything (modified data + all preserved attributes) to a new file
     ds.attrs["history"] += "Converted by sbafs_ann convert_fci.\n"
-    ds.attrs["platform_name"] = "Meteosat-12to10"
-    ds.attrs["platform"] = "meteosat12to10"
+    ds.attrs["platform_name"] = "Meteosat-10from12"
+    ds.attrs["platform"] = "meteosat10from12"
     ds.attrs["sensor"] = "seviri"
     
-    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat12to10")
+    outfile = os.path.basename(filename).replace("fci", "seviri").replace("meteosat12", "meteosat10from12")
     out_path = os.path.dirname(filename) 
     ds.to_netcdf(os.path.join(out_path, outfile))
     ds.close()
@@ -141,7 +141,7 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
  
     day = scene["sunzenith"].values <= 80
     night = scene["sunzenith"].values >= 88
-    twilight = np.logical_and(scene["sunzenith"].values < 95, scene["sunzenith"].values > 80)
+    twilight = np.logical_and(scene["sunzenith"].values < 88, scene["sunzenith"].values > 80)
 
     ch_size = scene["ir_105"].values.shape
 
