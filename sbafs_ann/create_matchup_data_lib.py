@@ -29,14 +29,18 @@ import os
 import h5py
 import time
 COMPRESS_LVL = 6
-from sbafs_ann.utils import  cut_matched_data_according_to_cfg, Lvl1cObj, remove_matched_nodata
+from sbafs_ann.utils import  (cut_matched_data_according_to_cfg,
+                              Lvl1cObj,
+                              thin_matchup_data,
+                              remove_matched_nodata,
+                              remove_37_below_199k)
 
 FCI_DICT = {
-    #"ch_r04": "fci_vis_04",
-    #"ch_r05": "fci_vis_05",
+    "ch_r04": "fci_vis_04",
+    "ch_r05": "fci_vis_05",
     "ch_r06": "fci_vis_06",
     "ch_r09": "fci_vis_08",
-    #"ch_rx09": "fci_vis_09",
+    "ch_r0914": "fci_vis_09",
     "ch_r13": "fci_nir_13",
     "ch_r16": "fci_nir_16",
     "ch_r22": "fci_nir_22",
@@ -450,11 +454,15 @@ def write_matchupdata(filename, target_obj, input_obj):
             f.create_dataset("input_lon", data=input_obj.lon,
                              compression=COMPRESS_LVL)
 
+   
 def convert_and_save_matchupdata_seviri(cfg, files, daytime="day"):
     for filename in files:
         seviri_obj, fci_obj = read_matchupdata_seviri_nc(cfg, filename)
+        print(filename, np.min(fci_obj.channels["ch_tb37"]))
+        print(filename, np.min(fci_obj.channels["ch_tb11"]))
         remove_matched_nodata(cfg, seviri_obj, fci_obj)
-        #thin_matchupdata_seviri(seviri_obj, fci_obj)
+        remove_37_below_199k(cfg, seviri_obj, fci_obj)
+        thin_matchup_data(cfg, seviri_obj, fci_obj)
         sub_dir = filename.split("/")[-2]
         fout = f"{os.path.dirname(filename)}/matchup_{daytime}_{os.path.basename(filename)}.h5".replace(".nc","")
         print(f"Writing file {fout}")

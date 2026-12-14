@@ -53,7 +53,13 @@ NN_SBAF_FCI_TO_METEOSAT10 = {
         "cfg_file_night": "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261130.yaml",
         "cfg_file_twilight": "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261130.yaml",
         "comment": "NN based on SEVIRI FACI matchups"
-    }
+    },
+    "NN_v2": {
+        "cfg_file_day": "ch11_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261214.yaml",
+        "cfg_file_night": "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261214.yaml",
+        "cfg_file_twilight": "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261214.yaml",
+        "comment": "NN based on SEVIRI FACI matchups. More data, 3.7 <199K not used."
+    } 
 }
 
 def reorganize_data(cfg, scene, mask):
@@ -105,23 +111,21 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
             scene[fci_name] = ds[dname]
 
     convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_file)
-
     # 2. Modify the data while keeping all attributes intact
     # Using [:] modifies values in-place so variable attributes are NOT stripped
     # ds["temperature"][:] = ds["temperature"] + 273.15
     with xr.set_options(keep_attrs=True):
         # You can now reassign variables directly without using [:]
         for dname in ds:
-            if "image" in dname and ds[dname].attrs["id_tag"] in PPS_TAGS_TO_FCI_NAME:
-                fci_name = PPS_TAGS_TO_FCI_NAME[ds[dname].attrs["id_tag"]]    
-                ds[dname] = scene[fci_name]
-    
-    # Optional: Update an attribute to reflect the change
-    #ds["temperature"].attrs["units"] = "K"
-    #ds.attrs["history"] = "Converted temperature from Celsius to Kelvin"
+            if "image" in dname:
+                if ds[dname].attrs["id_tag"] in PPS_TAGS_TO_FCI_NAME:
+                    fci_name = PPS_TAGS_TO_FCI_NAME[ds[dname].attrs["id_tag"]]    
+                    ds[dname] = scene[fci_name]
+                if ds[dname].attrs["id_tag"] in ["ch_r04", "ch_r05", "ch_r0914"]:   
+                    del ds[dname]
 
     # 3. Write everything (modified data + all preserved attributes) to a new file
-    ds.attrs["history"] += "Converted by sbafs_ann convert_fci.\n"
+    ds.attrs["history"] += f"Converted by sbafs_ann convert_fci using files {day_cfg_file} {twilight_cfg_file} {night_cfg_file} .\n"
     ds.attrs["platform_name"] = "Meteosat-10from12"
     ds.attrs["platform"] = "meteosat10from12"
     ds.attrs["sensor"] = "seviri"
@@ -173,7 +177,8 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
     del Xdata
     for ind, channel in enumerate(night_cfg["channel_list_mband_out"]):
         scene[channel].values[night] = night_val[:, ind, 1]
-        scene[channel + "_err"].values[night] = get_error_estimate(night_val, ind)  
+        scene[channel + "_err"].values[night] = get_error_estimate(night_val, ind)
+    
 
     return scene
 
@@ -182,7 +187,7 @@ def process_one_scene(filename, sbaf_version):
     day_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_day"]
     night_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_night"]
     twilight_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_twilight"]
-    convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file)
+    convert_file_to_seviri_with_nn( filename, day_cfg_file, night_cfg_file, twilight_cfg_file)
     
 if __name__ == '__main__':
     filename = "S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"

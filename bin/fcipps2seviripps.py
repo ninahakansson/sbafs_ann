@@ -32,7 +32,7 @@ if __name__ == "__main__":
     parser.add_argument('l1cfile', metavar='fileN', type=str, nargs=1,
                         help='PPS FCI lvl1c file')
     parser.add_argument('--as_seviri', type=str,
-                        required=True, default='NN_v1',
+                        required=True, default='NN_v2',
                         help="Channel correction method to use")
 
     options = parser.parse_args()

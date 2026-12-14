@@ -171,6 +171,16 @@ def cut_matched_data_according_to_cfg(cfg, n19_obj, viirs_obj):
     use = get_data_to_use_cfg(cfg, n19_obj, viirs_obj)
     select_data_according_to_use(n19_obj, viirs_obj, use)
 
+def remove_37_below_199k(cfg, seviri_obj, fci_obj):
+    use = fci_obj.channels["ch_tb37"] >= 199
+    select_data_according_to_use(seviri_obj, fci_obj, use)
+
+def thin_matchup_data(cfg, seviri_obj, fci_obj):
+    probability_keep = 0.01*cfg.keep_percent
+    use = np.random.choice([True, False],
+                           size=len(fci_obj.channels["ch_tb37"]),
+                           p=[probability_keep, 1 - probability_keep])
+    select_data_according_to_use(seviri_obj, fci_obj, use)
 
 def select_data_according_to_use(n19_obj, viirs_obj, use):
     for var in n19_obj.channels:

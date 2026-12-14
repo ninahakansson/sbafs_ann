@@ -53,6 +53,8 @@ def get_merged_matchups_for_files(cfg, files, write=False):
         daytime = ""
         if "night" in os.path.basename(filename):
             daytime = "_night"
+        if "twilight" in os.path.basename(filename):
+            daytime = "_twilight"
         if "day" in os.path.basename(filename):
             daytime = "_day"             
         fout = f"{os.path.dirname(filename)}/merged_matchup{daytime}_{sub_dir}.h5"

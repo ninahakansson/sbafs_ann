@@ -26,21 +26,26 @@ if __name__ == "__main__":
     """ Train NN SBAF"""
     parser = argparse.ArgumentParser(
         description=('Script to merge matchupdata'))
-    parser.add_argument('--match_dir', type=str, nargs='?',
-                        required=True, default='.',
-                        help="Directory with matchup files to merge.")
+    parser.add_argument('match_files', metavar='fileN', type=str, nargs='+',
+                        help='List of matchup files to process')
     parser.add_argument('--daytime', type=str, nargs='?',
                         required=False, default="day",
                         help="Target instrument")
+    parser.add_argument('--keep_percent', type=int, nargs='?',
+                        required=False, default=50,
+                        help="Thinning, keep keep_percent of data")
     
     cfg = DefaultSEVIRIConfigObj()
     options = parser.parse_args()
-    files = glob.glob(f"{options.match_dir}/*.nc")
+    cfg.keep_percent = options.keep_percent
+    files = options.match_files
     
     if options.daytime=="day":
+        cfg.accept_sunz_max = 80
+    elif options.daytime=="twilight":    
         cfg.accept_sunz_max = 90
-        convert_and_save_matchupdata_seviri(cfg, files, daytime="day")
-    else:    
+        cfg.accept_sunz_min = 80
+    elif options.daytime=="night":    
         cfg.channel_list = cfg.channel_list_night
-        cfg.accept_sunz_min = 90
-        convert_and_save_matchupdata_seviri(cfg, files, daytime="night")
+        cfg.accept_sunz_min = 90    
+    convert_and_save_matchupdata_seviri(cfg, files, daytime=options.daytime)
