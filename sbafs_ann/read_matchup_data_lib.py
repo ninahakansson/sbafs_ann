@@ -87,9 +87,9 @@ def read_matchupdata(cfg, filename):
                 var_name = f"{target_instrument}_{channel}"                                
                 n19_obj.channels[channel] = match_fh[var_name][...]
                 n19_obj.channels[channel] = np.ma.masked_array(
-                    n19_obj.channels[channel], mask=n19_obj.channels[channel] < 0)
-        viirs_obj.data["abs_time_diff_s"] = match_fh["abs_time_diff_s"][...]
-        viirs_obj.data["distance_between_pixels_m"] = match_fh["distance_between_pixels_m"][...]
+                    n19_obj.channels[channel], mask=n19_obj.channels[channel] < 0, dtype=np.float32)
+        viirs_obj.data["abs_time_diff_s"] = match_fh["abs_time_diff_s"][...].astype(np.int8)
+        viirs_obj.data["distance_between_pixels_m"] = match_fh["distance_between_pixels_m"][...].astype(np.int16)
     return n19_obj, viirs_obj
 
 

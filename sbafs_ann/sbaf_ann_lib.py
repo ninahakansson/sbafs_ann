@@ -32,7 +32,8 @@ import datetime
 import resource
 import os
 from sbafs_ann.train_sbaf_nn_lib import apply_network
-from sbafs_ann.utils import thin_training_data, remove_matched_nodata
+from sbafs_ann.utils import thin_training_data, remove_matched_nodata, remove_vars_from_l1cobj
+import gc
 
 PPS_SEVIRI = {
     "ch_r06": "VIS006",
@@ -49,11 +50,11 @@ PPS_SEVIRI = {
     }
 
 PPS_FCI = {
-    #"ch_r04": "vis_04",
-    #"ch_r05": "vis_05",
+    "ch_r04": "vis_04",
+    "ch_r05": "vis_05",
     "ch_r06": "vis_06",
     "ch_r09": "vis_08",
-    #"ch_rx09": "vis_09",
+    "ch_r0914": "vis_09",
     "ch_r13": "nir_13",
     "ch_r16": "nir_16",
     "ch_r22": "nir_22",
@@ -248,7 +249,14 @@ def get_data(cfg, file_train, file_valid):
     update_37 = False
     if n19_obj_all.target_instrument =="avhrr":
         update_37=True
+    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
     select_training_data(cfg, viirs_obj_all, n19_obj_all, update_37=update_37)
+    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
+    gc.collect()
+    print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
+    remove_vars_from_l1cobj(viirs_obj_all, ["sunzenith", "satzenith", "abs_time_diff_s", "distance_between_pixels_m"])
+    remove_vars_from_l1cobj(n19_obj_all, ["sunzenith", "satzenith", "abs_time_diff_s", "distance_between_pixels_m"])
+    gc.collect()
     calculate_best_linear_fit(cfg, n19_obj_all, viirs_obj_all)
     Xtrain, ytrain = create_training_data(cfg, viirs_obj_all, n19_obj_all)
     n19_obj_all = None
@@ -257,6 +265,12 @@ def get_data(cfg, file_train, file_valid):
     n19_obj_all2, viirs_obj_all2 = read_and_cut_matchupdata(cfg, file_valid)    
     print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
     select_training_data(cfg, viirs_obj_all2, n19_obj_all2, update_37=update_37)
+    gc.collect()
+    select_training_data(cfg, viirs_obj_all2, n19_obj_all2, update_37=update_37)
+    gc.collect()
+    remove_vars_from_l1cobj(viirs_obj_all2, ["sunzenith", "satzenith", "abs_time_diff_s", "distance_between_pixels_m"])
+    remove_vars_from_l1cobj(n19_obj_all2, ["sunzenith", "satzenith", "abs_time_diff_s", "distance_between_pixels_m"])
+    gc.collect()
     Xvalid, yvalid = create_training_data(cfg, viirs_obj_all2, n19_obj_all2)#, 10000)
     print("Memory usage {:3.1f}".format(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(1024*1024)))
     n19_obj_all2 = None

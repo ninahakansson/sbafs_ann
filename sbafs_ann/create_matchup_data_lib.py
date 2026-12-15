@@ -463,6 +463,8 @@ def convert_and_save_matchupdata_seviri(cfg, files, daytime="day"):
         remove_matched_nodata(cfg, seviri_obj, fci_obj)
         remove_37_below_199k(cfg, seviri_obj, fci_obj)
         thin_matchup_data(cfg, seviri_obj, fci_obj)
+        # if np.min(seviri_obj.channels["ch_tb11"]) <175:
+        #     import pdb; pdb.set_trace()
         sub_dir = filename.split("/")[-2]
         fout = f"{os.path.dirname(filename)}/matchup_{daytime}_{os.path.basename(filename)}.h5".replace(".nc","")
         print(f"Writing file {fout}")
@@ -471,7 +473,7 @@ def convert_and_save_matchupdata_seviri(cfg, files, daytime="day"):
             
 def read_matchupdata_seviri_nc(cfg, filename):
     seviri_obj = Lvl1cObj(cfg, instrument="seviri")
-    fci_obj = Lvl1cObj(cfg, instrument="seviri")
+    fci_obj = Lvl1cObj(cfg, instrument="fci")
 
     seviri_var_list = [channel for channel in list(seviri_obj.channels.keys())
                        if channel in cfg.channel_list] + ["sunzenith", "satzenith"]

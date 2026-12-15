@@ -59,6 +59,12 @@ NN_SBAF_FCI_TO_METEOSAT10 = {
         "cfg_file_night": "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261214.yaml",
         "cfg_file_twilight": "ch11_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261214.yaml",
         "comment": "NN based on SEVIRI FACI matchups. More data, 3.7 <199K not used."
+    },
+    "NN_v3": {
+        "cfg_file_day": "ch14_satz_max_95_SUNZ_0_80_tdiff_120_sec_20261215.yaml",
+        "cfg_file_night": "ch8_satz_max_95_SUNZ_90_180_tdiff_120_sec_20261214.yaml",
+        "cfg_file_twilight": "ch14_satz_max_95_SUNZ_80_89_tdiff_120_sec_20261215.yaml",
+        "comment": "NN based on SEVIRI FACI matchups. More data, 3.7 <199K not used. More channels during day/twilight."
     } 
 }
 

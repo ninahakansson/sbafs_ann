@@ -30,7 +30,8 @@ if __name__ == "__main__":
                         help='List of matchup files to process')
     parser.add_argument('--daytime', type=str, nargs='?',
                         required=False, default="day",
-                        help="Target instrument")
+                        choices=["day", "night", "twilight"],
+                        help="Time of day")
     parser.add_argument('--keep_percent', type=int, nargs='?',
                         required=False, default=50,
                         help="Thinning, keep keep_percent of data")
@@ -47,5 +48,5 @@ if __name__ == "__main__":
         cfg.accept_sunz_min = 80
     elif options.daytime=="night":    
         cfg.channel_list = cfg.channel_list_night
-        cfg.accept_sunz_min = 90    
+        cfg.accept_sunz_min = 90
     convert_and_save_matchupdata_seviri(cfg, files, daytime=options.daytime)

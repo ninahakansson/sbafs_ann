@@ -44,7 +44,10 @@ class DefaultSEVIRIConfigObj(object):
                                    "satzenith"]
         self.channel_list = ["ch_r06",
                              "ch_r09",
-                             "ch_r16"] + self.channel_list_night
+                             "ch_r16",
+                             "ch_r04",
+                             "ch_r05",
+                             "ch_r0914"] + self.channel_list_night
 
 
 class Lvl1cObj(object):
@@ -67,7 +70,17 @@ class Lvl1cObj(object):
             self.channels["ch_tb133"] = None
             self.channels["ch_tb97"] = None
             self.channels["ch_r16"] = None
-
+        if instrument == "fci":
+            self.input_instrument = "fci" 
+            self.channels["ch_tb67"] = None
+            self.channels["ch_tb85"] = None
+            self.channels["ch_tb73"] = None
+            self.channels["ch_tb133"] = None
+            self.channels["ch_tb97"] = None
+            self.channels["ch_r16"] = None
+            self.channels["ch_r04"] = None
+            self.channels["ch_r05"] = None
+            self.channels["ch_r0914"] = None
         self.data = {}
         self.mask = None
 
@@ -191,3 +204,8 @@ def select_data_according_to_use(n19_obj, viirs_obj, use):
             viirs_obj.channels[var] = viirs_obj.channels[var][use]
     for var in viirs_obj.data:
         viirs_obj.data[var] = viirs_obj.data[var][use]
+
+def remove_vars_from_l1cobj(l1c_obj, varnames):
+    for var in varnames:
+        l1c_obj.channels[var] = None
+    
