@@ -97,7 +97,7 @@ def rearrange_ydata(cfg, val):
             val[:, ind] *=  val[:, ind_m05, :]
 
 
-def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file):
+def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twilight_cfg_file, sbaf_version):
     
     # 1. Read the NetCDF file (loads data, coordinates, and all attributes)
     print(filename)
@@ -116,7 +116,7 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
             fci_name = PPS_TAGS_TO_FCI_NAME[ds[dname].attrs["id_tag"]]
             scene[fci_name] = ds[dname]
 
-    convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_file)
+    convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_file, sbaf_version)
     # 2. Modify the data while keeping all attributes intact
     # Using [:] modifies values in-place so variable attributes are NOT stripped
     # ds["temperature"][:] = ds["temperature"] + 273.15
@@ -131,8 +131,9 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
                     del ds[dname]
 
     # 3. Write everything (modified data + all preserved attributes) to a new file
-    ds.attrs["history"] += f"Converted by sbafs_ann convert_fci using files {day_cfg_file} {twilight_cfg_file} {night_cfg_file} .\n"
+    ds.attrs["history"] += f"\nConverted by sbafs_ann convert_fci using files :\n{day_cfg_file}\n{twilight_cfg_file}\n{night_cfg_file}."
     ds.attrs["platform_name"] = "Meteosat-10from12"
+    ds.attrs["sbaf_version"] = sbaf_version 
     ds.attrs["platform"] = "meteosat10from12"
     ds.attrs["sensor"] = "seviri"
     
@@ -141,7 +142,7 @@ def convert_file_to_seviri_with_nn(filename, day_cfg_file, night_cfg_file, twili
     ds.to_netcdf(os.path.join(out_path, outfile))
     ds.close()
     
-def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_file):
+def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_file, sbaf_version ):
     """Apply NN SBAFS to scene."""
 
     DATADIR = os.path.join(os.path.dirname(__file__), 'data')
@@ -193,7 +194,7 @@ def process_one_scene(filename, sbaf_version):
     day_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_day"]
     night_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_night"]
     twilight_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_twilight"]
-    convert_file_to_seviri_with_nn( filename, day_cfg_file, night_cfg_file, twilight_cfg_file)
+    convert_file_to_seviri_with_nn( filename, day_cfg_file, night_cfg_file, twilight_cfg_file, sbaf_version )
     
 if __name__ == '__main__':
     filename = "S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
