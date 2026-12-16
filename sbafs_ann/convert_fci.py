@@ -24,6 +24,7 @@ from sbafs_ann.sbaf_ann_lib import read_nn_config
 from sbafs_ann.convert_vgac import get_error_estimate
 import xarray as xr
 import netCDF4
+import time
 
 PPS_TAGS_TO_FCI_NAME = {
     "ch_r06": "vis_06",
@@ -191,10 +192,12 @@ def convert_to_seviri_with_nn(scene, day_cfg_file, night_cfg_file, twilight_cfg_
 
 
 def process_one_scene(filename, sbaf_version):
+    tic = time.time()
     day_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_day"]
     night_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_night"]
     twilight_cfg_file = NN_SBAF_FCI_TO_METEOSAT10[sbaf_version]["cfg_file_twilight"]
     convert_file_to_seviri_with_nn( filename, day_cfg_file, night_cfg_file, twilight_cfg_file, sbaf_version )
+    print(f"Calculated one file in {int(time.time()-tic)} seconds.")
     
 if __name__ == '__main__':
     filename = "S_NWC_fci_meteosat12_00000_20260428T1040000Z_20260428T1050000Z.nc"
